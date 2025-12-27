@@ -1,0 +1,12 @@
+.modal.wide {
+  max-width: 900px;
+}
+td.in {
+  color: green;
+  font-weight: 600;
+}
+
+td.out {
+  color: red;
+  font-weight: 600;
+}

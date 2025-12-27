@@ -1,0 +1,48 @@
+.side-panel-container {
+    background-color: var(--color-primary);
+    color: white;
+    padding: 2rem 1.5rem;
+
+    .panel-header {
+        padding-bottom: 1rem;
+        border-bottom: 1px solid rgba(220, 220, 220, 0.411);
+
+        .heading-wrapper {
+            small {
+                text-wrap: nowrap;
+            }
+        }
+
+        .logo-wrapper {
+            background-color: white;
+            padding: 0.5rem;
+            border-radius: 5rem;
+
+            img {
+                width: 32px;
+            }
+        }
+    }
+
+    .side-panel-item {
+        cursor: pointer;
+        padding: 8px 10px;
+        border-radius: 6px;
+        display: flex;
+        gap: 8px;
+        align-items: center;
+    }
+
+    .side-panel-item:hover {
+        background: rgba(0, 0, 0, 0.05);
+    }
+
+    .side-panel-item.active {
+        background: rgb(255 255 255 / 15%);
+        font-weight: 600;
+    }
+
+    .logout-btn {
+        margin-top: auto;
+    }
+}

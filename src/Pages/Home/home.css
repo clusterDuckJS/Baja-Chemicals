@@ -1,0 +1,40 @@
+.home {
+    .card-container {
+        gap: 2rem;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+
+        .card {
+            .icon-wrapper {
+                padding: 1rem;
+                border-radius: 0.5rem;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                &.total {
+                    background-color: rgba(19, 57, 40, 0.1);
+                    color: var(--color-primary);
+                }
+
+                &.stock {
+                    background-color: rgba(40, 167, 69, 0.1);
+                    color: #28a745;
+                }
+
+                &.low {
+                    background-color: rgba(245, 159, 10, 0.1);
+                    color: #f59f0a;
+                }
+
+                &.out {
+                    background-color: rgba(220, 53, 69, 0.1);
+                    color: #dc3545;
+                }
+
+                svg {
+                    font-size: 1.5rem;
+                }
+            }
+        }
+    }
+}

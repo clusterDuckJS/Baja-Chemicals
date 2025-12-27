@@ -1,0 +1,13 @@
+.doc-type {
+  padding: 12px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  background: white;
+  cursor: pointer;
+}
+
+.doc-type.active {
+  border-color: #4f46e5;
+  background: #eef2ff;
+  font-weight: 600;
+}
