@@ -20,7 +20,7 @@
   --color-error: #ff4141;
 }
 
-.content-container{
+.content-container {
   min-height: 100vh;
   width: 100%;
   padding: 2rem;
@@ -54,17 +54,21 @@ section {
   padding: 6rem 10rem;
 }
 
-table{
+table {
   width: 100%;
   border-collapse: collapse;
-  tr{
-    th{
+
+  tr {
+    th {
+      position: sticky;
+      top: 0;
+      background-color: gainsboro;
       text-align: left;
       border: 1px solid gainsboro;
-      padding: 0.5rem;
-      background-color: rgba(220, 220, 220, 0.192);
+      padding: 1rem 0.5rem;
     }
-    td{
+
+    td {
       border: 1px solid gainsboro;
       padding: 1rem 0.5rem;
     }

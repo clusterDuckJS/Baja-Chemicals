@@ -57,22 +57,24 @@ function Documents() {
     const { data, error } = await supabase
       .from("documents")
       .select(`
+      id,
+      document_number,
+      document_type,
+      document_date,
+      party_name,
+      reference_number,
+      document_lines (
         id,
-        document_number,
-        document_type,
-        document_date,
-        party_name,
-        reference_number,
-        document_lines (
-          id,
-          quantity,
-          stock_direction,
-          product:products (
-            name,
-            unit
-          )
+        quantity,
+        unit_price,
+        line_total,
+        stock_direction,
+        products (
+          name,
+          unit
         )
-      `)
+      )
+    `)
       .eq("id", documentId)
       .single();
 
@@ -84,6 +86,7 @@ function Documents() {
 
     setPreviewDoc(data);
   }
+
 
   /* =========================================================
      FILTERING + DERIVED DATA
@@ -156,50 +159,49 @@ function Documents() {
       </div>
 
       {/* TABLE */}
-      <table className="table">
-        <thead>
-          <tr>
-            <th>Document No.</th>
-            <th>Type</th>
-            <th>Date</th>
-            <th>Party</th>
-            <th>Items</th>
-            <th>Stock Impact</th>
-          </tr>
-        </thead>
-
-        <tbody>
-          {loading && (
+      <div className="table-container">
+        <table className="table">
+          <thead>
             <tr>
-              <td colSpan="6">Loading documents...</td>
+              <th>Document No.</th>
+              <th>Type</th>
+              <th>Date</th>
+              <th>Party</th>
+              <th>Items</th>
+              <th>Stock Impact</th>
             </tr>
-          )}
-
-          {!loading && filteredDocuments.length === 0 && (
-            <tr>
-              <td colSpan="6">No documents found</td>
-            </tr>
-          )}
-
-          {!loading &&
-            filteredDocuments.map((doc) => (
-              <tr
-                key={doc.id}
-                className="clickable"
-                onClick={() => openPreview(doc.id)}
-              >
-                <td>{doc.document_number}</td>
-                <td>{doc.document_type}</td>
-                <td>
-                  {new Date(doc.document_date).toLocaleDateString()}
-                </td>
-                <td>{doc.party_name || "-"}</td>
-                <td>{doc.document_lines.length}</td>
-                <td>{getStockImpact(doc.document_lines)}</td>
+          </thead>
+          <tbody>
+            {loading && (
+              <tr>
+                <td colSpan="6">Loading documents...</td>
               </tr>
-            ))}
-        </tbody>
-      </table>
+            )}
+            {!loading && filteredDocuments.length === 0 && (
+              <tr>
+                <td colSpan="6">No documents found</td>
+              </tr>
+            )}
+            {!loading &&
+              filteredDocuments.map((doc) => (
+                <tr
+                  key={doc.id}
+                  className="clickable"
+                  onClick={() => openPreview(doc.id)}
+                >
+                  <td>{doc.document_number}</td>
+                  <td>{doc.document_type}</td>
+                  <td>
+                    {new Date(doc.document_date).toLocaleDateString()}
+                  </td>
+                  <td>{doc.party_name || "-"}</td>
+                  <td>{doc.document_lines.length}</td>
+                  <td>{getStockImpact(doc.document_lines)}</td>
+                </tr>
+              ))}
+          </tbody>
+        </table>
+      </div>
 
       {/* PREVIEW MODAL */}
       {previewDoc && (
