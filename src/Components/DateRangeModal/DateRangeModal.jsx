@@ -13,6 +13,7 @@ export default function DateRangeModal({
      ========================================================= */
   const [localFrom, setLocalFrom] = useState(fromDate);
   const [localTo, setLocalTo] = useState(toDate);
+  const [activePreset, setActivePreset] = useState(null);
 
   /* =========================================================
      ESC TO CLOSE (NO APPLY)
@@ -27,6 +28,7 @@ export default function DateRangeModal({
      PRESET HANDLER
      ========================================================= */
   function applyPreset(days) {
+    setActivePreset(days);
     const to = new Date();
     const from = new Date();
     from.setDate(to.getDate() - days);
@@ -48,34 +50,54 @@ export default function DateRangeModal({
      ========================================================= */
   return createPortal(
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
+      <div className="modal date-range" onClick={(e) => e.stopPropagation()}>
         <h3 className="bold">Select Date Range</h3>
 
         {/* Date inputs */}
-        <label>From</label>
-        <input
-          type="date"
-          value={localFrom}
-          onChange={(e) => setLocalFrom(e.target.value)}
-        />
-
+        <div className="fieldset flex-column mb-1">
+          <label>From</label>
+          <input
+            type="date"
+            value={localFrom}
+            onChange={(e) => setLocalFrom(e.target.value)}
+          />
+        </div>
+        <div className="fieldset flex-column mb-1">
         <label>To</label>
         <input
           type="date"
           value={localTo}
           onChange={(e) => setLocalTo(e.target.value)}
         />
+        </div>
 
         {/* Presets */}
         <div className="flex gap-1 mt-2">
-          <button onClick={() => applyPreset(7)}>Last 7 days</button>
-          <button onClick={() => applyPreset(30)}>Last 30 days</button>
-          <button onClick={() => applyPreset(90)}>Last 3 months</button>
+         <div
+    className={`tag ${activePreset === 7 ? "active" : ""}`}
+    onClick={() => applyPreset(7)}
+  >
+    Last 7 days
+  </div>
+
+  <div
+    className={`tag ${activePreset === 30 ? "active" : ""}`}
+    onClick={() => applyPreset(30)}
+  >
+    Last 30 days
+  </div>
+
+  <div
+    className={`tag ${activePreset === 90 ? "active" : ""}`}
+    onClick={() => applyPreset(90)}
+  >
+    Last 3 months
+  </div>
         </div>
 
         {/* Actions */}
         <div className="flex justify-end gap-1 mt-2">
-          <button onClick={onClose}>Cancel</button>
+          <button className="secondary" onClick={onClose}>Cancel</button>
           <button className="primary" onClick={handleApply}>
             Apply
           </button>
