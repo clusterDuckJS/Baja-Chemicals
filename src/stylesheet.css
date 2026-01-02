@@ -14,7 +14,7 @@
 
   --color-primary: #133928;
   --color-primary-light: rgba(19, 57, 40, 0.2);
-  --color-primary-light-50: #fef3e8;
+  --color-primary-light-50: rgb(185 255 223 / 20%);
   --color-text: #111827;
   --color-success: #16a34a;
   --color-error: #ff4141;
@@ -86,8 +86,16 @@ table {
 
 .tag {
   padding: 0.2rem 0.8rem;
-  background-color: var(--color-primary-light);
+  background-color: var(--color-primary-light-50);
   border-radius: 1.2rem;
+  border: 1px solid var(--color-primary);
+  cursor: pointer;
+
+  &.active {
+    background-color: var(--color-primary);
+    color: white;
+    border-color: var(--color-primary);
+  }
 }
 
 .badge {
@@ -113,12 +121,20 @@ table {
   color: white
 }
 
+.light {
+  color: grey;
+}
+
 .color-primary {
   color: var(--color-primary);
 }
 
 .color-success {
   color: var(--color-success)
+}
+
+.color-error {
+  color: var(--color-error);
 }
 
 .center {
@@ -201,8 +217,16 @@ textarea {
   border-radius: 0.5rem;
 }
 
-input:focus {
+input:focus,
+textarea:focus,
+select:focus {
   border: 1px solid var(--color-primary);
+}
+
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: none;
 }
 
 input::placeholder {
@@ -288,10 +312,15 @@ button.secondary {
   display: flex;
 }
 
+.flex-1{
+  flex: 1;
+}
+
 .flex-column {
   display: flex;
   flex-direction: column;
 }
+
 
 .justify-center {
   justify-content: center;
@@ -352,6 +381,10 @@ button.secondary {
   margin-top: 0;
 }
 
+.mt-05 {
+  margin-top: 0.5rem;
+}
+
 .mt-1 {
   margin-top: 1rem;
 }
@@ -362,6 +395,33 @@ button.secondary {
 
 .mt-3 {
   margin-top: 3rem;
+}
+
+/* ===========================MODAL=========================== */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10000;
+
+  .modal {
+    width: fit-content;
+    max-width: 60vw;
+    background: #fff;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+    h3{
+      border-bottom: 1px solid gainsboro;
+      padding-bottom: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+  }
+
 }
 
 /* ====================================================================== */

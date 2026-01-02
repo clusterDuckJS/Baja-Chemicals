@@ -1,5 +1,6 @@
 import { createPortal } from "react-dom";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import "./date-range-modal.css";
 
 export default function DateRangeModal({
   fromDate,
@@ -7,24 +8,44 @@ export default function DateRangeModal({
   onChange,
   onClose,
 }) {
+  /* =========================================================
+     LOCAL STATE (IMPORTANT)
+     ========================================================= */
+  const [localFrom, setLocalFrom] = useState(fromDate);
+  const [localTo, setLocalTo] = useState(toDate);
+
+  /* =========================================================
+     ESC TO CLOSE (NO APPLY)
+     ========================================================= */
   useEffect(() => {
     const onEsc = (e) => e.key === "Escape" && onClose();
     document.addEventListener("keydown", onEsc);
     return () => document.removeEventListener("keydown", onEsc);
   }, [onClose]);
 
+  /* =========================================================
+     PRESET HANDLER
+     ========================================================= */
   function applyPreset(days) {
     const to = new Date();
     const from = new Date();
     from.setDate(to.getDate() - days);
 
-    onChange(
-      from.toISOString().slice(0, 10),
-      to.toISOString().slice(0, 10)
-    );
+    setLocalFrom(from.toISOString().slice(0, 10));
+    setLocalTo(to.toISOString().slice(0, 10));
+  }
+
+  /* =========================================================
+     APPLY
+     ========================================================= */
+  function handleApply() {
+    onChange(localFrom, localTo);
     onClose();
   }
 
+  /* =========================================================
+     RENDER
+     ========================================================= */
   return createPortal(
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
@@ -34,15 +55,15 @@ export default function DateRangeModal({
         <label>From</label>
         <input
           type="date"
-          value={fromDate}
-          onChange={(e) => onChange(e.target.value, toDate)}
+          value={localFrom}
+          onChange={(e) => setLocalFrom(e.target.value)}
         />
 
         <label>To</label>
         <input
           type="date"
-          value={toDate}
-          onChange={(e) => onChange(fromDate, e.target.value)}
+          value={localTo}
+          onChange={(e) => setLocalTo(e.target.value)}
         />
 
         {/* Presets */}
@@ -55,7 +76,7 @@ export default function DateRangeModal({
         {/* Actions */}
         <div className="flex justify-end gap-1 mt-2">
           <button onClick={onClose}>Cancel</button>
-          <button className="primary" onClick={onClose}>
+          <button className="primary" onClick={handleApply}>
             Apply
           </button>
         </div>

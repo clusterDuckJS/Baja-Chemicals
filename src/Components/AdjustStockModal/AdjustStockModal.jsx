@@ -2,6 +2,7 @@ import { useEffect, useState, useRef } from "react";
 import { createPortal } from "react-dom";
 import { supabase } from "../../lib/supabase";
 import "./adjust-stock-modal.css";
+import { LuCircleAlert } from "react-icons/lu";
 
 
 export default function AdjustStockModal({
@@ -117,68 +118,75 @@ export default function AdjustStockModal({
   /* ================= RENDER ================= */
   return createPortal(
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
+      <div className="modal adjust-stock-modal" onClick={(e) => e.stopPropagation()}>
         <h3 className="bold">Quick Stock Adjustment</h3>
 
-        <p className="mb-1">
+        <h4 className="mb-1">
           Adjust stock level for <b>{product.name}</b>
-        </p>
+        </h4>
 
-        <div className="card soft mb-2">
+        <div className="card bg-light mb-2">
           <p className="bold">{product.name}</p>
           <p className="muted">
             {product.code} · Current: {currentStock} {product.unit}
           </p>
         </div>
 
-        <label className="bold">Adjustment Type</label>
-        <div className="flex gap-1 mb-2">
-          <button
-            className={`toggle ${type === "IN" ? "active in" : ""}`}
+        <p className="bold mb-05">Adjustment Type</p>
+        <div className="flex gap-1 mb-1">
+          <div
+            className={`tag ${type === "IN" ? "active" : ""}`}
             onClick={() => setType("IN")}
           >
             Stock In
-          </button>
-          <button
-            className={`toggle ${type === "OUT" ? "active out" : ""}`}
+          </div>
+
+          <div
+            className={`tag ${type === "OUT" ? "active" : ""}`}
             onClick={() => setType("OUT")}
           >
             Stock Out
-          </button>
+          </div>
         </div>
 
-        {exceedsStock && (
-          <p className="error">
-            Cannot stock out more than current stock ({currentStock})
-          </p>
-        )}
 
-        <label className="bold">
-          Quantity ({product.unit})
-        </label>
-        <input
-          ref={qtyRef}
-          type="number"
-          value={quantity}
-          onChange={(e) => setQuantity(e.target.value)}
-        />
 
-        {isLargeQty && !exceedsStock && (
-          <p className="warning">
-            This is a large adjustment. Please double-check.
-          </p>
-        )}
+        <div className="fieldset flex-column mb-1">
+          <label className="bold mb-05">
+            Quantity ({product.unit})
+          </label>
+          <input
+            ref={qtyRef}
+            type="number"
+            value={quantity}
+            onChange={(e) => setQuantity(e.target.value)}
+          />
+          {isLargeQty && !exceedsStock && (
+            <small className="color-error flex align-center gap-05">
+              <LuCircleAlert />
+              This is a large adjustment. Please double-check!
+            </small>
+          )}
+          {exceedsStock && (
+            <small className="color-error flex align-center gap-05">
+              <LuCircleAlert />
+              Cannot stock out more than current stock ({currentStock})
+            </small>
+          )}
+        </div>
 
-        <label className="bold mt-1">Remark (optional)</label>
-        <textarea
-          value={remark}
-          onChange={(e) => setRemark(e.target.value)}
-        />
+        <div className="fieldset flex-column mb-1">
+          <label className="bold mb-05">Remark (optional)</label>
+          <textarea
+            value={remark}
+            onChange={(e) => setRemark(e.target.value)}
+          />
+        </div>
 
         {error && <p className="error">{error}</p>}
 
         <div className="flex justify-end gap-1 mt-2">
-          <button onClick={onClose}>Cancel</button>
+          <button className="secondary" onClick={onClose}>Cancel</button>
           <button
             className="primary"
             onClick={handleSave}

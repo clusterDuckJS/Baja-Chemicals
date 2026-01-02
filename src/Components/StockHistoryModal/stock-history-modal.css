@@ -1,12 +1,22 @@
-.modal.wide {
-  max-width: 900px;
-}
-td.in {
-  color: green;
-  font-weight: 600;
-}
+.stock-history-modal {
 
-td.out {
-  color: red;
-  font-weight: 600;
+  .modal.wide {
+    max-width: 70vw;
+    max-height: 90vh;
+
+    .table-container {
+      max-height: 70vh;
+      overflow-y: auto;
+
+      td.in {
+        color: green;
+        font-weight: 600;
+      }
+
+      td.out {
+        color: red;
+        font-weight: 600;
+      }
+    }
+  }
 }

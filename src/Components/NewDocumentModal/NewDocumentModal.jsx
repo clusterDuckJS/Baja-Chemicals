@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { DOCUMENT_TYPES } from "../../constants/documentTypes";
 import { supabase } from "../../lib/supabase";
 import "./new-document-modal.css";
+import { LuTrash, LuTrash2 } from "react-icons/lu";
 
 const DOCUMENT_RULES = {
     INVOICE: "OUT",
@@ -19,7 +20,7 @@ export default function NewDocumentModal({ onClose, onSuccess }) {
     const [step, setStep] = useState(1);
 
     /* ================= HEADER ================= */
-    const [documentType, setDocumentType] = useState("");
+    const [documentType, setDocumentType] = useState("INVOICE");
     const [documentDate, setDocumentDate] = useState(
         new Date().toISOString().slice(0, 10)
     );
@@ -188,23 +189,23 @@ export default function NewDocumentModal({ onClose, onSuccess }) {
 
     /* ================= RENDER ================= */
     return createPortal(
-        <div className="modal-backdrop" onClick={onClose}>
+        <div className="modal-backdrop new-doc" onClick={onClose}>
             <div className="modal wide" onClick={e => e.stopPropagation()}>
                 <h3 className="bold">New Document</h3>
 
                 {/* STEP 1 */}
                 {step === 1 && (
-                    <>
+                    <div className="new-doc step-1">
                         <h4>Select Document Type</h4>
-                        <div className="grid grid-2 mt-2">
+                        <div className="tags-container">
                             {DOCUMENT_TYPES.map(t => (
-                                <button
+                                <div
                                     key={t.value}
-                                    className={`doc-type ${documentType === t.value ? "active" : ""}`}
+                                    className={`tag ${documentType === t.value ? "active" : ""}`}
                                     onClick={() => setDocumentType(t.value)}
                                 >
                                     {t.label}
-                                </button>
+                                </div>
                             ))}
                         </div>
 
@@ -217,28 +218,33 @@ export default function NewDocumentModal({ onClose, onSuccess }) {
                                 Next
                             </button>
                         </div>
-                    </>
+                    </div>
                 )}
 
                 {/* STEP 2 */}
                 {step === 2 && (
-                    <>
-                        <h4>Document Details</h4>
+                    <div className="new-doc step-2">
+                        <h4 className="mb-1">Document Details</h4>
 
-                        <label>Date</label>
-                        <input type="date" value={documentDate}
-                            onChange={e => setDocumentDate(e.target.value)} />
-
-                        <label>Party Name</label>
-                        <input value={partyName}
-                            onChange={e => setPartyName(e.target.value)} />
-
-                        <label>Reference Number (optional)</label>
-                        <input value={referenceNumber}
-                            onChange={e => setReferenceNumber(e.target.value)} />
-
+                        <div className="flex gap-2 space-btw">
+                            <div className="fieldset flex-column mb-1">
+                                <label>Date</label>
+                                <input type="date" value={documentDate}
+                                    onChange={e => setDocumentDate(e.target.value)} />
+                            </div>
+                            <div className="fieldset flex-column mb-1 flex-1">
+                                <label>Party Name</label>
+                                <input value={partyName}
+                                    onChange={e => setPartyName(e.target.value)} />
+                            </div>
+                        </div>
+                        <div className="fieldset flex-column mb-1">
+                            <label>Reference Number (optional)</label>
+                            <input value={referenceNumber}
+                                onChange={e => setReferenceNumber(e.target.value)} />
+                        </div>
                         <div className="flex space-btw mt-2">
-                            <button onClick={() => setStep(1)}>Back</button>
+                            <button className="secondary" onClick={() => setStep(1)}>Back</button>
                             <button
                                 className="primary"
                                 disabled={!canProceedStep2}
@@ -247,13 +253,13 @@ export default function NewDocumentModal({ onClose, onSuccess }) {
                                 Next
                             </button>
                         </div>
-                    </>
+                    </div>
                 )}
 
                 {/* STEP 3 */}
                 {step === 3 && (
-                    <>
-                        <h4>Line Items</h4>
+                    <div className="new-doc step-3">
+                        <h4 className="mb-1">Line Items</h4>
 
                         {lines.map((line, index) => {
                             const product = products.find(p => p.id === line.product_id);
@@ -265,61 +271,70 @@ export default function NewDocumentModal({ onClose, onSuccess }) {
                             return (
                                 <div
                                     key={index}
-                                    className="card soft mb-1 flex gap-1 align-center"
+                                    className="mb-05 flex gap-1 align-center"
                                 >
                                     {/* PRODUCT */}
-                                    <select
-                                        value={line.product_id}
-                                        onChange={e =>
-                                            updateLine(index, "product_id", e.target.value)
-                                        }
-                                    >
-                                        <option value="">Select product</option>
-                                        {products.map(p => (
-                                            <option
-                                                key={p.id}
-                                                value={p.id}
-                                                disabled={
-                                                    selectedProductIds.includes(p.id) &&
-                                                    line.product_id !== p.id
-                                                }
-                                            >
-                                                {p.code} — {p.name}
-                                            </option>
-                                        ))}
-                                    </select>
+                                    <div className="fieldset flex-column mb-1">
+                                        <label>Select Product</label>
+                                        <select
+                                            value={line.product_id}
+                                            onChange={e =>
+                                                updateLine(index, "product_id", e.target.value)
+                                            }
+                                        >
+                                            <option value="">Select product</option>
+                                            {products.map(p => (
+                                                <option
+                                                    key={p.id}
+                                                    value={p.id}
+                                                    disabled={
+                                                        selectedProductIds.includes(p.id) &&
+                                                        line.product_id !== p.id
+                                                    }
+                                                >
+                                                    {p.code} — {p.name}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </div>
 
                                     {/* QTY */}
-                                    <input
-                                        type="number"
-                                        min="1"
-                                        placeholder="Qty"
-                                        value={line.quantity}
-                                        onChange={e =>
-                                            updateLine(index, "quantity", e.target.value)
-                                        }
-                                    />
+                                    <div className="fieldset flex-column mb-1">
+                                        <label>Quantity {product && `(${product.unit})`}</label>
+                                        <input
+                                            type="number"
+                                            min="1"
+                                            placeholder="Qty"
+                                            value={line.quantity}
+                                            onChange={e =>
+                                                updateLine(index, "quantity", e.target.value)
+                                            }
+                                        />
+                                    </div>
 
-                                    {product && <span className="muted">{product.unit}</span>}
+                                    {/* {product && <span className="muted">{product.unit}</span>} */}
 
                                     {/* UNIT PRICE — ONLY FOR INVOICE */}
                                     {documentType === "INVOICE" && (
-                                        <input
-                                            type="number"
-                                            min="0"
-                                            step="0.01"
-                                            placeholder="Unit price"
-                                            value={line.unit_price || ""}
-                                            onChange={e =>
-                                                updateLine(index, "unit_price", e.target.value)
-                                            }
-                                        />
+                                        <div className="fieldset flex-column mb-1">
+                                            <label>Unit price</label>
+                                            <input
+                                                type="number"
+                                                min="0"
+                                                step="0.01"
+                                                placeholder="Unit price"
+                                                value={line.unit_price || ""}
+                                                onChange={e =>
+                                                    updateLine(index, "unit_price", e.target.value)
+                                                }
+                                            />
+                                        </div>
                                     )}
 
                                     {/* LINE TOTAL — ONLY FOR INVOICE */}
                                     {documentType === "INVOICE" && (
-                                        <span className="muted">
-                                            ₹ {lineTotal.toFixed(2)}
+                                        <span className="bold color-success">
+                                            MYR {lineTotal.toFixed(2)}
                                         </span>
                                     )}
 
@@ -338,25 +353,27 @@ export default function NewDocumentModal({ onClose, onSuccess }) {
 
                                     {/* REMOVE */}
                                     {lines.length > 1 && (
-                                        <button
-                                            className="danger"
-                                            onClick={() => removeLine(index)}
-                                        >
-                                            ✕
-                                        </button>
+                                        <LuTrash2 className="color-error" onClick={() => removeLine(index)} />
+                                        // <button
+                                        //     className="danger"
+                                        //     onClick={() => removeLine(index)}
+                                        // >
+                                        //     ✕
+                                        // </button>
                                     )}
                                 </div>
                             );
                         })}
 
-                        <button onClick={addLine}>+ Add Line</button>
+                        <button className="primary" onClick={addLine}>+ Add Line</button>
 
                         {/* SUMMARY */}
                         <div className="mt-2 muted">
-                            {validLines.length} items · Total qty {totalQty}
+                            <p>{validLines.length} Items</p> 
+                            <p>Total Quantity: {totalQty}</p>
                             {documentType === "INVOICE" && (
-                                <>
-                                    {" · Total ₹ "}
+                                <div className="color-error bold">
+                                    {"Total MYR "}
                                     {validLines
                                         .reduce(
                                             (sum, l) =>
@@ -366,13 +383,13 @@ export default function NewDocumentModal({ onClose, onSuccess }) {
                                             0
                                         )
                                         .toFixed(2)}
-                                </>
+                                </div>
                             )}
                         </div>
 
                         {/* STOCK WARNING */}
                         {hasInsufficientStock && (
-                            <div className="error mt-1">
+                            <div className="color-error mt-1">
                                 <p><b>Insufficient stock:</b></p>
                                 <ul>
                                     {stockIssues.map((i, idx) => (
@@ -386,7 +403,7 @@ export default function NewDocumentModal({ onClose, onSuccess }) {
 
                         {/* NAV */}
                         <div className="flex space-btw mt-2">
-                            <button onClick={() => setStep(2)}>Back</button>
+                            <button className="secondary" onClick={() => setStep(2)}>Back</button>
                             <button
                                 className="primary"
                                 disabled={
@@ -402,21 +419,21 @@ export default function NewDocumentModal({ onClose, onSuccess }) {
                                 Review
                             </button>
                         </div>
-                    </>
+                    </div>
                 )}
 
 
                 {/* STEP 4 */}
                 {step === 4 && (
-                    <>
-                        <h4>Review Document</h4>
+                    <div className="new-doc step-4">
+                        <h4 className="mb-1">Review Document</h4>
 
                         {/* HEADER */}
-                        <div className="card soft mb-2">
-                            <p><b>Type:</b> {documentType}</p>
-                            <p><b>Date:</b> {documentDate}</p>
-                            <p><b>Party:</b> {partyName || "—"}</p>
-                            {referenceNumber && <p><b>Ref:</b> {referenceNumber}</p>}
+                        <div className="mb-1">
+                            <p className="bold">Type: {documentType}</p>
+                            <p className="bold">Date: {documentDate}</p>
+                            <p className="bold">Party: {partyName || "—"}</p>
+                            {referenceNumber && <p>Ref: {referenceNumber}</p>}
                         </div>
 
                         {/* LINE ITEMS */}
@@ -464,9 +481,9 @@ export default function NewDocumentModal({ onClose, onSuccess }) {
                         {/* TOTAL (INVOICE ONLY) */}
                         {documentType === "INVOICE" && (
                             <div className="flex justify-end mt-2">
-                                <div className="card soft">
-                                    <p className="bold">
-                                        Total: ₹{" "}
+                               
+                                    <p className="bold color-error">
+                                        Total: MYR{" "}
                                         {validLines
                                             .reduce(
                                                 (sum, l) =>
@@ -477,13 +494,13 @@ export default function NewDocumentModal({ onClose, onSuccess }) {
                                             )
                                             .toFixed(2)}
                                     </p>
-                                </div>
+                        
                             </div>
                         )}
 
                         {/* ACTIONS */}
                         <div className="flex space-btw mt-2">
-                            <button onClick={() => setStep(3)}>Back</button>
+                            <button className="secondary" onClick={() => setStep(3)}>Back</button>
                             <button
                                 className="primary"
                                 onClick={handleSaveDocument}
@@ -492,7 +509,7 @@ export default function NewDocumentModal({ onClose, onSuccess }) {
                                 {saving ? "Saving..." : "Save Document"}
                             </button>
                         </div>
-                    </>
+                    </div>
                 )}
 
             </div>

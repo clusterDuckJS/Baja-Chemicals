@@ -1,6 +1,7 @@
-.home.documents-page{
-    .table-container{
-        height: 600px;
+.home.documents-page {
+    .table-container {
+        height: 75vh;
         overflow-y: auto;
+        outline: 1px solid gainsboro;
     }
 }

@@ -200,18 +200,18 @@ function Home() {
 
         <tbody>
           {products.map((p) => (
-            <tr key={p.id}>
+            <tr className='pointer' key={p.id} onClick={() => setHistoryProduct(p)}>
               <td>{p.name}</td>
               <td>{p.code}</td>
               <td>{p.unit}</td>
               <td>{p.current_stock}</td>
               <td>{getStatus(p)}</td>
               <td>
-                <button className='primary' onClick={() => setSelectedProduct(p)}>
+                <button className='primary' onClick={(e) => {
+                  e.stopPropagation(); // to stop row click
+                  setSelectedProduct(p);
+                }}>
                   Adjust
-                </button>
-                <button className="secondary" onClick={() => setHistoryProduct(p)}>
-                  History
                 </button>
               </td>
             </tr>

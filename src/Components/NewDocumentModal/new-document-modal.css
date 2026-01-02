@@ -1,13 +1,29 @@
-.doc-type {
-  padding: 12px;
-  border: 1px solid #ddd;
-  border-radius: 8px;
-  background: white;
-  cursor: pointer;
-}
+.modal-backdrop.new-doc {
+  h3 {
+    border-bottom: 1px solid gainsboro;
+  }
 
-.doc-type.active {
-  border-color: #4f46e5;
-  background: #eef2ff;
-  font-weight: 600;
+  .new-doc {
+    &.step-1 {
+      .tags-container {
+        display: grid;
+        gap: 12px;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        margin-top: 12px;
+
+        .tag {
+          text-align: center;
+        }
+      }
+    }
+    &.step-2{
+      min-width: 35vw;
+    }
+    &.step-3{
+      min-width: 35vw;
+    }
+    &.step-4{
+      min-width: 35vw;
+    }
+  }
 }

@@ -11,7 +11,7 @@ function Reports() {
   const [dateModalOpen, setDateModalOpen] = useState(false);
 
   const [fromDate, setFromDate] = useState(
-    new Date(new Date().setDate(new Date().getDate() - 30))
+    new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
       .toISOString()
       .slice(0, 10)
   );
@@ -25,8 +25,15 @@ function Reports() {
     net: 0,
   });
 
+  /* =========================================================
+     LOAD REPORT
+     ========================================================= */
   async function loadReport() {
     setLoading(true);
+
+    // 🔥 CRITICAL: convert UI dates → real UTC timestamps
+    const fromISO = new Date(`${fromDate}T00:00:00`).toISOString();
+    const toISO = new Date(`${toDate}T23:59:59`).toISOString();
 
     try {
       /* ---------- PRODUCTS ---------- */
@@ -37,85 +44,83 @@ function Reports() {
 
       if (prodErr) throw prodErr;
 
-      /* ---------- STOCK MOVEMENTS ---------- */
+      /* ---------- STOCK MOVEMENTS (PRODUCT SUMMARY) ---------- */
       const { data: movements, error: movErr } = await supabase
         .from("stock_movements")
         .select(`
-        id,
         quantity,
         direction,
-        created_at,
         products (
-          id,
-          code,
-          name,
-          unit
-        ),
-        documents (
-          document_number
+          id
         )
       `)
-        .gte("created_at", fromDate)
-        .lte("created_at", `${toDate}T23:59:59`)
-        .order("created_at", { ascending: false });
+        .gte("created_at", fromISO)
+        .lte("created_at", toISO);
 
       if (movErr) throw movErr;
 
       /* ---------- AGGREGATE PER PRODUCT ---------- */
       const map = {};
-      let totalIn = 0;
-      let totalOut = 0;
-
       products.forEach((p) => {
         map[p.id] = {
           product: p,
           in: 0,
           out: 0,
-          net: 0,
         };
       });
 
       movements.forEach((m) => {
         const pid = m.products?.id;
-        if (!pid || !map[pid]) return; // hard guard
+        if (!pid || !map[pid]) return;
 
-        if (m.direction === "IN") {
-          map[pid].in += m.quantity;
-          totalIn += m.quantity;
-        }
-
-        if (m.direction === "OUT") {
-          map[pid].out += m.quantity;
-          totalOut += m.quantity;
-        }
+        if (m.direction === "IN") map[pid].in += m.quantity;
+        if (m.direction === "OUT") map[pid].out += m.quantity;
       });
 
-      Object.values(map).forEach((row) => {
-        row.net = row.in - row.out;
-      });
+      setProductRows(Object.values(map));
 
-      /* ---------- SUMMARY ---------- */
+      /* ---------- MONEY MOVEMENTS (TRANSACTIONS) ---------- */
+      const { data: moneyTx, error: moneyErr } = await supabase
+        .from("money_movements")
+        .select(`
+        amount,
+        direction,
+        created_at,
+        documents (
+          document_number,
+          document_type
+        )
+      `)
+        .gte("created_at", fromISO)
+        .lte("created_at", toISO)
+        .order("created_at", { ascending: false });
+
+      if (moneyErr) throw moneyErr;
+
+      const txRows = moneyTx.map((tx) => ({
+        date: new Date(tx.created_at).toLocaleDateString(),
+        document: tx.documents?.document_number || "—",
+        type: tx.documents?.document_type || "—",
+        amount: Number(tx.amount),
+        direction: tx.direction,
+      }));
+
+      setRecentTx(txRows);
+
+      /* ---------- MONEY SUMMARY ---------- */
+      const totalIn = moneyTx
+        .filter((t) => t.direction === "IN")
+        .reduce((sum, t) => sum + Number(t.amount), 0);
+
+      const totalOut = moneyTx
+        .filter((t) => t.direction === "OUT")
+        .reduce((sum, t) => sum + Number(t.amount), 0);
+
       setSummary({
         in: totalIn,
         out: totalOut,
         net: totalIn - totalOut,
       });
-
-      /* ---------- PRODUCT TABLE ---------- */
-      setProductRows(Object.values(map));
-
-      /* ---------- TRANSACTIONS (CSV-READY) ---------- */
-      const txRows = movements
-        .filter((m) => m.products) // drop broken rows
-        .map((m) => ({
-          date: new Date(m.created_at).toLocaleDateString(),
-          document: m.documents?.document_number || "—",
-          product: `${m.products.code} — ${m.products.name}`,
-          quantity: m.quantity,
-          type: m.direction,
-        }));
-
-      setRecentTx(txRows);
     } catch (err) {
       console.error("REPORT LOAD FAILED:", err);
       alert("Failed to load report");
@@ -124,13 +129,13 @@ function Reports() {
     }
   }
 
-  function exportCSV() {
-    if (!productRows.length) {
-      alert("No data to export");
-      return;
-    }
 
-    // CSV header
+  /* =========================================================
+     CSV EXPORTS
+     ========================================================= */
+  function exportProductCSV() {
+    if (!productRows.length) return;
+
     const headers = [
       "Product Code",
       "Product Name",
@@ -141,111 +146,76 @@ function Reports() {
       "Unit",
     ];
 
-    const rows = productRows.map(r => {
-      const net = r.in - r.out;
+    const rows = productRows.map((r) => [
+      r.product.code,
+      r.product.name,
+      r.in,
+      r.out,
+      r.in - r.out,
+      r.product.current_stock,
+      r.product.unit,
+    ]);
 
-      return [
-        r.product.code,
-        r.product.name,
-        r.in,
-        r.out,
-        net,
-        r.product.current_stock,
-        r.product.unit,
-      ];
-    });
+    downloadCSV(headers, rows, "product_report.csv");
+  }
 
-    const csvContent = [
+  function exportTransactionsCSV() {
+    if (!recentTx.length) return;
+
+    const headers = ["Date", "Document", "Type", "Amount", "Direction"];
+
+    const rows = recentTx.map((r) => [
+      r.date,
+      r.document,
+      r.type,
+      r.amount,
+      r.direction,
+    ]);
+
+    downloadCSV(headers, rows, "money_transactions.csv");
+  }
+
+  function downloadCSV(headers, rows, filename) {
+    const csv = [
       headers.join(","),
-      ...rows.map(row =>
-        row.map(v => `"${v}"`).join(",")
-      ),
+      ...rows.map((r) => r.map((v) => `"${v}"`).join(",")),
     ].join("\n");
 
-    downloadCSV(csvContent);
-  }
-
-
-  function exportTransactionsCSV(rows) {
-    if (!rows || rows.length === 0) {
-      alert("No transactions to export");
-      return;
-    }
-
-    const headers = ["Date", "Document", "Product", "Quantity", "Type"];
-
-    const csvRows = [
-      headers.join(","), // header row
-      ...rows.map(r =>
-        [
-          `"${r.date}"`,
-          `"${r.document}"`,
-          `"${r.product}"`,
-          r.quantity,
-          r.type,
-        ].join(",")
-      ),
-    ];
-
-    const blob = new Blob([csvRows.join("\n")], {
-      type: "text/csv;charset=utf-8;",
-    });
-
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
-
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `transactions_${new Date().toISOString().slice(0, 10)}.csv`;
-    link.click();
-
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
     URL.revokeObjectURL(url);
   }
-
-
-  function downloadCSV(content, filename) {
-    const blob = new Blob([content], {
-      type: "text/csv;charset=utf-8;",
-    });
-
-    const url = URL.createObjectURL(blob);
-
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = filename;
-
-    document.body.appendChild(link);
-    link.click();
-
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  }
-
 
   useEffect(() => {
     loadReport();
-  }, []);
+  }, [fromDate, toDate]);
 
 
-
+  /* =========================================================
+     RENDER
+     ========================================================= */
   return (
     <div className="home reports-page">
-      {/* HEADER */}
       <div className="header-container flex space-btw align-center mb-2">
         <div>
           <h3 className="bold">Reports</h3>
-          <p>Stock movement summary and transaction history</p>
+          <p>Stock and money movement summary</p>
         </div>
         <button className="primary" onClick={() => setDateModalOpen(true)}>
           <LuCalendar /> {fromDate} → {toDate}
         </button>
       </div>
 
-      {/* =======================SUMMARY CARDS======================= */}
-      <div className="card-container">
+      {/* MONEY SUMMARY */}
+      <div className="card-container mb-2">
         <div className="card flex space-btw">
           <div>
-            <p>Total Stock In</p>
-            <h4 className="bold">{summary.in}</h4>
+            <p>Total Money In</p>
+            <h4 className="bold">₹ {summary.in}</h4>
           </div>
           <div className="icon-wrapper stock">
             <LuArrowDownToLine />
@@ -254,8 +224,8 @@ function Reports() {
 
         <div className="card flex space-btw">
           <div>
-            <p>Total Stock Out</p>
-            <h4 className="bold">{summary.out}</h4>
+            <p>Total Money Out</p>
+            <h4 className="bold">₹ {summary.out}</h4>
           </div>
           <div className="icon-wrapper out">
             <LuArrowUpFromLine />
@@ -264,20 +234,22 @@ function Reports() {
 
         <div className="card flex space-btw">
           <div>
-            <p>Net Change</p>
-            <h4 className="bold">{summary.net > 0 ? "+" : ""}
-              {summary.net}</h4>
+            <p>Net</p>
+            <h4 className="bold">
+              {summary.net >= 0 ? "+" : ""}₹ {summary.net}
+            </h4>
           </div>
           <div className="icon-wrapper low">
             <LuTrendingUp />
           </div>
         </div>
       </div>
-      {/* =======================product table======================= */}
-      <div className="table-container">
-        <div className="table-header">
+
+      {/* PRODUCT SUMMARY */}
+      <div className="table-container mb-2">
+        <div className="table-header flex space-btw align-center mb-1">
           <h3>Product Movement Summary</h3>
-          <button className="secondary" onClick={exportCSV}>
+          <button className="secondary" onClick={exportProductCSV}>
             Export CSV
           </button>
         </div>
@@ -288,36 +260,30 @@ function Reports() {
               <th>Product</th>
               <th>Stock In</th>
               <th>Stock Out</th>
-              <th>Net Change</th>
+              <th>Net</th>
               <th>Current Stock</th>
             </tr>
           </thead>
           <tbody>
-            {loading && (
-              <tr>
-                <td colSpan="5">Loading…</td>
+            {productRows.map((r) => (
+              <tr key={r.product.id}>
+                <td>{r.product.code} — {r.product.name}</td>
+                <td>{r.in}</td>
+                <td>{r.out}</td>
+                <td>{r.in - r.out}</td>
+                <td>{r.product.current_stock} {r.product.unit}</td>
               </tr>
-            )}
-
-            {!loading &&
-              productRows.map(r => (
-                <tr key={r.product.id}>
-                  <td>{r.product.code} — {r.product.name}</td>
-                  <td>{r.in}</td>
-                  <td>{r.out}</td>
-                  <td>{r.in - r.out}</td>
-                  <td>{r.product.current_stock} {r.product.unit}</td>
-                </tr>
-              ))}
+            ))}
           </tbody>
         </table>
       </div>
-      {/* ===========================transaction=========================== */}
+
+      {/* MONEY TRANSACTIONS */}
       <div className="table-container">
-        <div className="table-header">
-          <h3>Recent Transactions</h3>
-          <button className="secondary" onClick={() => exportTransactionsCSV(recentTx)}>
-            Export Transactions CSV
+        <div className="table-header flex space-btw align-center mb-1">
+          <h3>Money Transactions</h3>
+          <button className="secondary" onClick={exportTransactionsCSV}>
+            Export CSV
           </button>
         </div>
 
@@ -326,25 +292,25 @@ function Reports() {
             <tr>
               <th>Date</th>
               <th>Document</th>
-              <th>Product</th>
-              <th>Quantity</th>
               <th>Type</th>
+              <th>Amount</th>
+              <th>Direction</th>
             </tr>
           </thead>
           <tbody>
-            {recentTx.map((tx, idx) => (
-              <tr key={idx}>
+            {recentTx.map((tx, i) => (
+              <tr key={i}>
                 <td>{tx.date}</td>
                 <td>{tx.document}</td>
-                <td>{tx.product}</td>
-                <td>{tx.quantity}</td>
-                <td>{tx.type === "IN" ? "In" : "Out"}</td>
+                <td>{tx.type}</td>
+                <td>MYR {tx.amount}</td>
+                <td>{tx.direction === "IN" ? "Money In" : "Money Out"}</td>
               </tr>
             ))}
           </tbody>
-
         </table>
       </div>
+
       {dateModalOpen && (
         <DateRangeModal
           fromDate={fromDate}
@@ -353,13 +319,12 @@ function Reports() {
           onChange={(from, to) => {
             setFromDate(from);
             setToDate(to);
-            loadReport(from, to);
+            loadReport();
           }}
         />
       )}
-
     </div>
-  )
+  );
 }
 
 export default Reports
